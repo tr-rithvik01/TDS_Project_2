@@ -13,8 +13,9 @@ app_port: 7860
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.121.3+-green.svg)](https://fastapi.tiangolo.com/)
+[![LangChain](https://img.shields.io/badge/LangChain-0.3+-purple.svg)](https://python.langchain.com/)
 
-An intelligent, autonomous agent built with LangGraph and LangChain that solves data-related quizzes involving web scraping, data processing, analysis, and visualization tasks. The system uses Google's Gemini 2.5 Flash model to orchestrate tool usage and make decisions.
+An intelligent, autonomous agent built with LangGraph and LangChain that solves complex data-related quizzes involving web scraping, data processing, statistical analysis, and visualization tasks. The system leverages Google's Gemini 2.5 Flash model to orchestrate tool usage and make intelligent decisions across multi-step problem-solving workflows.
 
 ## 📋 Table of Contents
 
@@ -22,29 +23,35 @@ An intelligent, autonomous agent built with LangGraph and LangChain that solves 
 - [Architecture](#architecture)
 - [Features](#features)
 - [Project Structure](#project-structure)
+- [Prerequisites](#prerequisites)
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Usage](#usage)
 - [API Endpoints](#api-endpoints)
-- [Tools &amp; Capabilities](#tools--capabilities)
+- [Tools & Capabilities](#tools--capabilities)
 - [Docker Deployment](#docker-deployment)
 - [How It Works](#how-it-works)
+- [Troubleshooting](#troubleshooting)
+- [Performance Considerations](#performance-considerations)
 - [License](#license)
+- [Author](#author)
 
 ## 🔍 Overview
 
-This project was developed for the TDS (Tools in Data Science) course project, where the objective is to build an application that can autonomously solve multi-step quiz tasks involving:
+This project was developed for the **Tools in Data Science (TDS)** course at IIT Madras, addressing the challenge of building an autonomous application capable of solving multi-step quiz tasks that involve:
 
-- **Data sourcing**: Scraping websites, calling APIs, downloading files
-- **Data preparation**: Cleaning text, PDFs, and various data formats
-- **Data analysis**: Filtering, aggregating, statistical analysis, ML models
-- **Data visualization**: Generating charts, narratives, and presentations
+- **Data Sourcing**: Web scraping with dynamic JavaScript rendering, API calls, file downloads
+- **Data Preparation**: Text cleaning, PDF extraction, CSV/JSON parsing, data transformation
+- **Data Analysis**: Statistical analysis, filtering, aggregation, machine learning models
+- **Data Visualization**: Chart generation, narrative creation, presentation assembly
 
-The system receives quiz URLs via a REST API, navigates through multiple quiz pages, solves each task using LLM-powered reasoning and specialized tools, and submits answers back to the evaluation server.
+The system exposes a REST API that receives quiz URLs, autonomously navigates through multiple quiz pages, solves each task using LLM-powered reasoning combined with specialized tools, and submits answers back to the evaluation server. The agent can handle complex quiz chains with up to 200 steps, adapting its strategy based on the specific requirements of each question.
 
 ## 🏗️ Architecture
 
-The project uses a **LangGraph state machine** architecture with the following components:
+The project implements a **LangGraph state machine** architecture with the following components:
+
+
 
 ```
 ┌─────────────┐
@@ -63,25 +70,47 @@ The project uses a **LangGraph state machine** architecture with the following c
    [Scraper]   [Downloader]  [Code Exec]  [POST Req]  [Add Deps]
 ```
 
+
 ### Key Components:
 
-1. **FastAPI Server** (`main.py`): Handles incoming POST requests, validates secrets, and triggers the agent
-2. **LangGraph Agent** (`agent.py`): State machine that coordinates tool usage and decision-making
-3. **Tools Package** (`tools/`): Modular tools for different capabilities
-4. **LLM**: Google Gemini 2.5 Flash with rate limiting (9 requests per minute)
+1. **FastAPI Server** (`main.py`): 
+   - Handles incoming POST requests at `/solve` endpoint
+   - Validates credentials against environment variables
+   - Spawns background tasks to prevent HTTP timeouts
+   - Provides health check endpoint for monitoring
+
+2. **LangGraph Agent** (`agent.py`): 
+   - Implements state machine with `agent` and `tools` nodes
+   - Maintains conversation history for context-aware decisions
+   - Routes between tool execution and LLM reasoning
+   - Handles recursion limits (200 steps max)
+
+3. **Tools Package** (`tools/`): 
+   - Modular, independently testable tool implementations
+   - Each tool has a clear interface and error handling
+   - Tools can be composed for complex workflows
+
+4. **LLM Backend**: 
+   - Google Gemini 2.5 Flash with rate limiting (9 RPM)
+   - Temperature set to 0 for deterministic outputs
+   - Configured with exponential backoff for resilience
 
 ## ✨ Features
 
-- ✅ **Autonomous multi-step problem solving**: Chains together multiple quiz pages
-- ✅ **Dynamic JavaScript rendering**: Uses Playwright for client-side rendered pages
-- ✅ **Code generation & execution**: Writes and runs Python code for data tasks
-- ✅ **Flexible data handling**: Downloads files, processes PDFs, CSVs, images, etc.
-- ✅ **Self-installing dependencies**: Automatically adds required Python packages
-- ✅ **Robust error handling**: Retries failed attempts within time limits
-- ✅ **Docker containerization**: Ready for deployment on HuggingFace Spaces or cloud platforms
-- ✅ **Rate limiting**: Respects API quotas with exponential backoff
+- ✅ **Autonomous Multi-Step Problem Solving**: Chains together multiple quiz pages without manual intervention
+- ✅ **Dynamic JavaScript Rendering**: Uses Playwright to handle client-side rendered content
+- ✅ **Intelligent Code Generation**: Writes and executes Python code for data processing and analysis
+- ✅ **Flexible Data Handling**: Downloads and processes PDFs, CSVs, Excel files, images, and more
+- ✅ **Self-Installing Dependencies**: Automatically detects and installs required Python packages
+- ✅ **Robust Error Handling**: Implements retries, timeouts, and graceful failure recovery
+- ✅ **Docker Containerization**: Production-ready deployment for HuggingFace Spaces or cloud platforms
+- ✅ **Rate Limiting**: Respects API quotas with exponential backoff and retry logic
+- ✅ **Comprehensive Logging**: Detailed logs for debugging and monitoring
+- ✅ **Background Processing**: Non-blocking API responses for long-running tasks
+- ✅ **Health Monitoring**: Built-in health check endpoint with uptime tracking
 
 ## 📁 Project Structure
+
 
 ```
 LLM-Analysis-TDS-Project-2/
@@ -100,13 +129,23 @@ LLM-Analysis-TDS-Project-2/
 └── README.md
 ```
 
+## 🔧 Prerequisites
+
+Before installation, ensure you have:
+
+- **Python 3.12 or higher** ([Download](https://www.python.org/downloads/))
+- **[uv](https://github.com/astral-sh/uv)** package manager (recommended) or pip
+- **Git** for version control
+- **Docker** (optional, for containerized deployment)
+- **Google Gemini API Key** ([Get one here](https://aistudio.google.com/app/apikey))
+
+### System Requirements
+
+- **RAM**: Minimum 2GB (4GB recommended for concurrent processing)
+- **Storage**: 500MB for dependencies, 1GB for workspace
+- **Network**: Stable internet connection for API calls and web scraping
+
 ## 📦 Installation
-
-### Prerequisites
-
-- Python 3.12 or higher
-- [uv](https://github.com/astral-sh/uv) package manager (recommended) or pip
-- Git
 
 ### Step 1: Clone the Repository
 
@@ -384,8 +423,9 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 
 ---
 
-**Author**: Sai Vijay Ragav 
-**Course**: Tools in Data Science (TDS)
+**Author**: T.R. Rithvik
+**Course**: Tools in Data Science (TDS) 
+**Project**: Project 2
 **Institution**: IIT Madras
 
 For questions or issues, please open an issue on the [GitHub repository](https://github.com/saivijayragav/LLM-Analysis-TDS-Project-2).
